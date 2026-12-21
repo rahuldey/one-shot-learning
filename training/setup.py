@@ -1,18 +1,24 @@
+"""Optional local MinIO setup for the original S3 workflow."""
+
 import os
-import time
 
-import config
-from aws_utils import create_bucket, upload_att_data, delete_bucket
-
-
-# delete_bucket(config.BaseConfig().S3_IMAGE_BUCKET)
-
-# create s3 bucket
-create_bucket(config.BaseConfig().S3_IMAGE_BUCKET)
-create_bucket(config.BaseConfig().S3_MODEL_BUCKET)
-
-# # upload att data to s3 bucket
-upload_att_data(config.BaseConfig().S3_IMAGE_BUCKET)
+from .aws_utils import get_s3_client, upload_data
+from .processing import DATASET
 
 
-# source ./set-env.sh DEVELOPMENT testkey testsecret
+def main():
+    if os.getenv("ENVIRON") != "DEVELOPMENT":
+        raise SystemExit("Set ENVIRON=DEVELOPMENT to seed local MinIO.")
+    client = get_s3_client()
+    for name in ("imageverificationbucket", "imageverificationbucketmodel"):
+        client.create_bucket(Bucket=name)
+    for path in DATASET.glob("*/*/*.pgm"):
+        upload_data(
+            "imageverificationbucket",
+            str(path),
+            path.relative_to(DATASET.parent).as_posix(),
+        )
+
+
+if __name__ == "__main__":
+    main()

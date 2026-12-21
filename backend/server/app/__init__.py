@@ -1,25 +1,20 @@
-import os
-from flask import Flask, request
-from flask_cors import CORS
-from werkzeug.utils import import_string
+from pathlib import Path
 
-import config
+from flask import Flask, jsonify
 
-def getConfig():
-    if os.environ['ENVIRON'] == 'DEVELOPMENT':
-        return import_string('config.DevelopmentConfig')()
-    elif os.environ['ENVIRON'] == 'PRODUCTION':
-        return import_string('config.ProductionConfig')()
+from .routes import routes
+
+frontend = Path(__file__).resolve().parents[3] / "frontend"
+app = Flask(__name__, static_folder=frontend, static_url_path="/static")
+app.config.update(MAX_CONTENT_LENGTH=12 * 1024**2, MAX_FORM_PARTS=8)
+app.register_blueprint(routes)
 
 
-app = Flask(__name__)
-CORS(app)
-app.config.from_object(getConfig())
-
-from app import routes
-
-app.register_blueprint(routes.routes)
-app.run(host="0.0.0.0")
+@app.get("/")
+def index():
+    return app.send_static_file("index.html")
 
 
-
+@app.errorhandler(413)
+def too_large(error):
+    return jsonify(response="Keep the entire request under 12 MiB.", status=413), 413

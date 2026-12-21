@@ -1,0 +1,16 @@
+[project]
+name = "one-shot-learning"
+version = "0.2.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "flask>=3.1.3,<4",
+    "gunicorn>=27,<28",
+    "numpy>=2.5,<3",
+    "pillow>=13,<14",
+    "tensorflow-cpu>=2.22,<3; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "tensorflow>=2.22,<3; sys_platform != 'linux' or platform_machine != 'x86_64'",
+]
+
+[dependency-groups]
+training = ["boto3>=1.45,<2"]
+dev = ["ruff>=0.17"]
