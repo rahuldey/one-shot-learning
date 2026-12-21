@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One Shot · Face comparison</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <strong><span class="mark"></span>One Shot</strong>
+    <button id="about">How it works <span aria-hidden="true">↗</span></button>
+  </header>
+  <main>
+    <h1>Same <em>person?</em></h1>
+    <p>Compare two portraits using a Siamese neural network.</p>
+    <form>
+      <fieldset disabled>
+        <div class="pair">
+          <label>
+            <span class="tag"><b>01</b> Reference</span>
+            <span class="frame"><img alt="Reference portrait"></span>
+            <span class="change">Replace photo</span>
+            <input type="file" aria-label="Replace reference photo" accept=".jpg,.jpeg,.png,.pgm">
+          </label>
+          <label>
+            <span class="tag"><b>02</b> Comparison</span>
+            <span class="frame"><img alt="Comparison portrait"></span>
+            <span class="change">Replace photo</span>
+            <input type="file" aria-label="Replace comparison photo" accept=".jpg,.jpeg,.png,.pgm">
+          </label>
+        </div>
+        <div class="actions">
+          <button id="compare">Compare faces <span aria-hidden="true">→</span></button>
+          <button id="sample" type="button">Try another pair</button>
+        </div>
+      </fieldset>
+      <output aria-live="polite"></output>
+    </form>
+    <p class="hint">Drop or select a JPEG, PNG or PGM · 12 MiB total</p>
+  </main>
+  <dialog aria-labelledby="title">
+    <button id="close" aria-label="Close">×</button>
+    <h2 id="title">How it works</h2>
+    <p>Start with the sample pair or choose two tightly cropped, front-facing portraits. The server converts each one to a 92 × 112 grayscale image.</p>
+    <p>The same network turns each photo into 128 numbers. A distance below 0.5 between the two lists counts as a match. This score is a distance, not a probability.</p>
+    <p>This experiment uses the AT&amp;T face dataset. It can get matches wrong. Don’t use it for identification or access control.</p>
+  </dialog>
+</body>
+</html>

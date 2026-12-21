@@ -1,68 +1,43 @@
-import os
-from flask import request, jsonify, Blueprint
-from werkzeug.utils import secure_filename, import_string
-from app import predict as prediction
-import config
+from pathlib import Path
 
-routes = Blueprint('api', __name__)
+from flask import Blueprint, jsonify, request
 
+from .predict import compare, read_image
 
-def getConfig():
-    return config.DevelopmentConfig()
+routes = Blueprint("api", __name__)
 
 
-ALLOWED_EXTENSIONS = set(['png', 'jpg', 'jpeg', 'pgm'])
+def reply(message, status=200, **details):
+    return jsonify(
+        response=message, status=status, mimetype="application/text", **details
+    ), status
 
 
-def allowed_file(filename):
-    return '.' in filename and \
-           filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
-
-
-@routes.route('/predict', methods=['POST'])
+@routes.post("/predict")
 def predict():
-    conf = getConfig()
-    images = request.files.to_dict()
-
-    if len(images) != 2:
-        return jsonify({
-            'response': 'Incorrect number of files sent',
-            'status': 400,
-            'mimetype': 'application/text'
-        }), 400
-
-    filenames = []
-    for image in images:
-        if not (allowed_file(images[image].filename)):
-            return jsonify({
-                'response': 'File uploaded is not an image',
-                'status': 400,
-                'mimetype': 'application/text'
-            }), 400
-        images[image].save(os.path.join(conf.UPLOAD_FOLDER,
-                                        secure_filename(images[image].filename)))
-        filenames.append(os.path.join(conf.UPLOAD_FOLDER,
-                                      secure_filename(images[image].filename)))
-
-    if prediction.verify(filenames) == True:
-        res = 'Images match'
-    else:
-        res = 'Images don\'t match'
-
-    for filename in filenames:
-        os.remove(filename)
-
-    return jsonify({
-        'response': res,
-        'status': 200,
-        'mimetype': 'application/text'
-    }), 200
+    files = [file for _, file in request.files.items(multi=True)]
+    if len(files) != 2:
+        return reply("Choose exactly two files.", 400)
+    if any(
+        Path(file.filename or "").suffix.lower()
+        not in {".png", ".jpg", ".jpeg", ".pgm"}
+        for file in files
+    ):
+        return reply("Choose JPEG, PNG or PGM files.", 400)
+    try:
+        images = [read_image(file.stream) for file in files]
+    except ValueError as exc:
+        return reply(str(exc), 400)
+    distance, threshold = compare(images)
+    match = distance < threshold
+    return reply(
+        "Images match" if match else "Images don't match",
+        match=match,
+        distance=distance,
+        threshold=threshold,
+    )
 
 
-@routes.route('/healthcheck', methods=['GET'])
+@routes.get("/healthcheck")
 def heartbeat():
-    return jsonify({
-        'response': 'Server is up',
-        'status': 200,
-        'mimetype': 'application/text'
-    }), 200
+    return reply("Server is up")

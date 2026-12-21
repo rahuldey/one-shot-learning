@@ -7,3 +7,6 @@ __pycache__/
 .vscode/
 node_modules/
 .DS_Store/
+
+.venv/
+.ruff_cache/
